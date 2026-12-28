@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhishGuard</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css"></head><body><main>
+<header><h1>🛡️ PhishGuard</h1><p>Check an email before you trust it. Model trained on {{size}} examples from {{source}}.</p></header>
+<section id="stats" class="stats"></section>
+<div class="grid">
+<section class="panel"><h2>Email to check</h2>
+<label>Sender address<input id="sender" placeholder="Bank Support <help@example.com>"></label>
+<label>Subject<input id="subject"></label>
+<label>Content<textarea id="body" rows="10"></textarea></label>
+<label>Or upload .eml / .txt<input id="file" type="file" accept=".eml,.txt"></label>
+<button id="analyze">🔍 Analyze email</button> <button id="clear" class="ghost">Clear email</button>
+<p id="error" role="alert"></p></section>
+<section class="panel" id="result" aria-live="polite"><p>Your result will appear here.</p></section>
+<section class="panel"><h2>🔗 Check a URL</h2><input id="url" aria-label="URL"><button id="checkurl">Check URL</button><div id="urlout"></div></section>
+<section class="panel"><h2>🤖 Ask about phishing</h2><div id="log">Ask “what is phishing?” or “why this score?”</div><input id="msg" aria-label="Question"><button id="send">Ask</button></section>
+</div>
+<section class="panel"><h2>Previous analyses</h2><div id="history"></div></section>
+</main><script src="/static/app.js"></script></body></html>

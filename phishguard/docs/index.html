@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhishGuard</title><meta name="claude:search" content="A phishing email detector. Paste an email or check a link to get a risk score with reasons, on a dark blue dashboard with history and a help assistant.">
+<style>
+:root{color-scheme:dark;--c:#5ab0ff}*{box-sizing:border-box}
+body{margin:0;background:#03060d;color:#dce7f7;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+section{background:#0a1428;border:1px solid #1b2d50;border-radius:10px;padding:16px;min-width:0}
+.w{grid-column:1/-1}h1,h2{margin:0 0 10px}
+input,textarea{width:100%;margin:4px 0;padding:10px;background:#050b17;color:inherit;border:1px solid #26406d;border-radius:6px;font:inherit}
+button,a.b{background:#1d5fd1;color:#fff;border:0;border-radius:6px;padding:9px 14px;margin:6px 6px 0 0;cursor:pointer;text-decoration:none;display:inline-block}
+.stats{display:flex;gap:24px;flex-wrap:wrap}.stats b{display:block;font-size:30px}
+.Safe{color:#3ddc84}.Suspicious{color:#ffa726}.Phishing{color:#ff5566}
+.bar{height:14px;background:#050b17;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .9s}
+mark{background:#5c3b0a;color:#fff}li,p{overflow-wrap:anywhere}
+.scan{height:3px;background:var(--c);animation:s 1s infinite alternate}@keyframes s{from{width:5%}to{width:100%}}
+@media(max-width:760px){main{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<section class="w"><h1>🛡️ PhishGuard</h1><div class="stats" id="stats"></div></section>
+<section><h2>✉️ Check an email</h2>
+<input id="sender" placeholder="Sender email address" aria-label="Sender">
+<input id="subject" placeholder="Subject" aria-label="Subject">
+<textarea id="body" rows="10" placeholder="Paste the email content" aria-label="Email content"></textarea>
+<label>Upload .eml or .txt <input type="file" id="file" accept=".eml,.txt"></label>
+<button id="go">🔍 Analyze Email</button><button id="clear">Clear email</button></section>
+<section aria-live="polite"><h2>📊 Result</h2><div id="out">Paste or upload an email, then select Analyze Email.</div></section>
+<section><h2>🔗 Check a URL</h2><input id="u" placeholder="https://example.com" aria-label="URL"><button id="ub">Check URL</button><div id="ur"></div></section>
+<section><h2>🤖 Phishing assistant</h2><div id="log" style="max-height:220px;overflow:auto"></div><input id="q" placeholder="Ask: what if I clicked a link?" aria-label="Question"><button id="ask">Ask</button></section>
+<section class="w"><h2>🕘 History</h2><ul id="hist"></ul></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D={"w": {"your": [1.58, 1.235], "account": [2.833, 0.887], "has": [2.833, -0.288], "been": [3.12, 0.039], "suspended": [3.526, 0.423], "verify": [3.526, 0.423], "password": [3.526, 0.423], "immediately": [3.12, 0.792], "urgent": [3.526, 0.304], "click": [3.12, 0.653], "here": [3.12, -0.107], "to": [2.139, 1.107], "confirm": [3.12, 0.6], "banking": [3.526, 0.304], "details": [3.526, 0.304], "or": [3.12, 0.586], "will": [3.12, -0.088], "be": [3.526, 0.304], "closed": [3.526, 0.304], "you": [2.427, 0.2], "have": [2.609, -0.636], "won": [3.526, 0.336], "a": [2.833, 0.488], "lottery": [3.526, 0.336], "prize": [3.526, 0.336], "claim": [3.12, 0.682], "reward": [3.526, 0.336], "now": [3.12, 0.637], "by": [3.526, 0.336], "paying": [3.526, 0.336], "fee": [3.526, 0.336], "send": [3.12, 0.683], "us": [3.526, 0.38], "the": [1.734, -0.699], "otp": [3.526, 0.38], "complete": [3.526, 0.38], "kyc": [3.526, 0.38], "update": [3.12, 0.672], "today": [3.526, 0.38], "payment": [3.526, 0.38], "failed": [3.526, 0.38], "credit": [3.526, 0.38], "card": [3.526, 0.38], "within": [3.526, 0.38], "hours": [3.526, 0.38], "unusual": [3.526, 0.373], "sign": [3.526, 0.373], "in": [3.526, 0.373], "detected": [3.526, 0.373], "identity": [3.526, 0.373], "using": [3.526, 0.373], "this": [3.526, 0.373], "link": [3.526, 0.373], "congratulations": [3.526, 0.434], "are": [2.833, -0.297], "selected": [3.526, 0.434], "for": [2.427, -0.859], "free": [3.526, 0.434], "gift": [3.12, 0.731], "parcel": [3.526, 0.472], "is": [2.427, -0.342], "held": [3.526, 0.472], "pay": [3.12, 0.756], "customs": [3.526, 0.472], "charge": [3.526, 0.472], "tax": [3.526, 0.377], "refund": [3.526, 0.377], "pending": [3.526, 0.377], "submit": [3.526, 0.377], "bank": [3.526, 0.377], "number": [3.526, 0.377], "and": [2.427, 0.167], "pin": [3.526, 0.377], "mailbox": [3.526, 0.359], "full": [3.526, 0.359], "login": [3.526, 0.359], "upgrade": [3.526, 0.359], "lose": [3.526, 0.359], "emails": [3.526, 0.359], "i": [3.12, 0.032], "need": [3.526, 0.392], "buy": [3.526, 0.392], "cards": [3.526, 0.392], "urgently": [3.526, 0.392], "me": [3.12, 0.061], "codes": [3.526, 0.392], "invoice": [3.526, 0.383], "overdue": [3.526, 0.383], "open": [3.526, 0.383], "attachment": [3.526, 0.383], "avoid": [3.526, 0.383], "penalty": [3.526, 0.383], "hi": [3.526, -0.428], "team": [3.526, -0.428], "meeting": [3.526, -0.428], "moved": [3.526, -0.428], "thursday": [3.526, -0.428], "at": [3.526, -0.428], "pm": [3.526, -0.428], "please": [3.12, -0.626], "find": [3.526, -0.352], "attached": [3.526, -0.352], "minutes": [3.526, -0.352], "from": [3.12, -0.687], "yesterday": [3.526, -0.352], "s": [3.526, -0.352], "discussion": [3.526, -0.352], "thanks": [3.526, -0.403], "order": [3.526, -0.403], "it": [3.526, -0.403], "shipped": [3.526, -0.403], "arrive": [3.526, -0.403], "on": [3.526, -0.403], "friday": [3.526, -0.403], "can": [3.526, -0.323], "we": [3.526, -0.323], "lunch": [3.526, -0.323], "next": [2.833, -0.869], "week": [3.12, -0.621], "let": [3.526, -0.323], "know": [3.526, -0.323], "what": [3.526, -0.323], "works": [3.526, -0.323], "project": [3.526, -0.374], "report": [3.526, -0.374], "ready": [3.526, -0.374], "review": [3.12, -0.646], "when": [3.526, -0.374], "time": [3.526, -0.374], "monthly": [3.526, -0.508], "newsletter": [3.526, -0.508], "with": [3.526, -0.508], "articles": [3.526, -0.508], "community": [3.526, -0.508], "updates": [3.526, -0.508], "reminder": [3.526, -0.379], "library": [3.526, -0.379], "books": [3.526, -0.379], "due": [3.526, -0.379], "happy": [3.526, -0.499], "birthday": [3.526, -0.499], "hope": [3.526, -0.499], "wonderful": [3.526, -0.499], "day": [3.526, -0.499], "pushed": [3.526, -0.356], "code": [3.526, -0.356], "changes": [3.526, -0.356], "pull": [3.526, -0.356], "request": [3.526, -0.356], "class": [3.526, -0.379], "schedule": [3.526, -0.379], "semester": [3.526, -0.379], "published": [3.526, -0.379], "appointment": [3.526, -0.525], "confirmed": [3.526, -0.525], "monday": [3.526, -0.525], "morning": [3.526, -0.525], "photos": [3.526, -0.425], "our": [3.526, -0.425], "trip": [3.526, -0.425], "enjoy": [3.526, -0.425]}, "b": -0.11743932089250575, "r": {"Credential or banking request": [30, "(verify|confirm|send|share|enter|update|submit|reply with).{0,60}(password|otp|pin\\b|cvv|bank|card|account (number|details)|login|credentials|kyc)", "Legitimate organisations don't ask for secrets by email."], "Urgency or threat": [15, "urgent|immediately|within \\d+ (hours?|minutes?)|act now|suspend|blocked|will be (closed|terminated)|final (notice|warning)", "Pressure is used to stop you checking."], "Fake offer or prize": [20, "you('ve| have)? (won|been selected)|lottery|jackpot|free (gift|iphone|money)|claim (your )?(prize|reward)|guaranteed (income|returns)", "Unexpected rewards are a common lure."], "Payment pressure": [20, "(pay|send|transfer|buy).{0,40}(fee|charge|now|bitcoin|crypto|gift ?cards?)|processing fee|wire transfer", "Unplanned payment demands are high risk."], "Generic greeting": [5, "dear (customer|user|sir|madam|member|account holder)", "Mass phishing rarely knows your name."]}, "br": {"paypal": "paypal.com", "amazon": "amazon.", "google": "google.com", "microsoft": "microsoft.com", "apple": "apple.com", "netflix": "netflix.com", "sbi": "sbi.co.in", "hdfc": "hdfcbank.com", "icici": "icicibank.com"}, "bot": {"phish": "Phishing is a message posing as someone you trust to steal money or data.", "otp": "An OTP is a one-time key to your account. Never share it, even with someone claiming to be your bank.", "link|url": "Hover or long-press a link to see the real domain. Watch for misspellings, IP addresses and shorteners.", "spear|whal|ceo": "Spear phishing targets you personally; whaling targets executives. Verify money requests by phone.", "smish|vish|sms|call": "Smishing uses SMS and vishing uses voice calls, with the same tricks.", "click|shared|hacked|victim": "Disconnect, change passwords, enable 2FA, call your bank and report it (India: 1930).", "score|work": "The score adds up to 40 points from the ML model plus points for each rule found. 30+ is Suspicious, 60+ Phishing."}};
+const official=(h,b)=>b=='amazon'?/(^|\.)amazon\.(com|in|co\.uk|de)$/.test(h):h==D.br[b]||h.endsWith('.'+D.br[b]);
+const imitates=h=>{const n=h.replace(/0/g,'o').replace(/1/g,'l').replace(/3/g,'e');return Object.keys(D.br).find(b=>(b.length<5?n.split(/[.-]/).includes(b):n.includes(b))&&!official(h,b))};
+function checkUrl(u){let p;try{p=new URL(u.includes('://')?u:'http://'+u)}catch(e){return{url:u,score:30,issues:['Malformed link']}}
+ const h=p.hostname,t=[[/^[\d.]+$/.test(h),35,'Raw IP address'],[/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|is\.gd|cutt\.ly)$/.test(h),20,'Shortener hides destination'],[h.includes('xn--'),30,'Lookalike characters'],[!!p.username,30,'@ disguises the real host'],[/\.(xyz|top|tk|ru|zip|click|gq|ml|cf)$/.test(h),20,'Higher-risk domain ending'],[imitates(h),40,'Imitates a known brand'],[p.protocol=='http:',10,'Not encrypted (http)'],[h.split('.').length>4,15,'Many subdomains']].filter(x=>x[0]);
+ return{url:u,score:Math.min(100,t.reduce((a,x)=>a+x[1],0)),issues:t.map(x=>x[2])}}
+function analyze({sender,subject,body:raw}){if(!raw.trim())throw Error('Paste the email content first.');
+ const links=[...raw.matchAll(/href=["'](https?:\/\/[^"']+)/gi)].map(x=>x[1]),body=raw.replace(/<(style|script)[\s\S]*?<\/\1>/gi,' ').replace(/<\/?[a-z!][^<>@]*>/gi,' '),text=subject+'.\n'+body;
+ const tf={};for(const w of text.toLowerCase().match(/[a-z]+/g)||[])if(Object.hasOwn(D.w,w))tf[w]=(tf[w]||0)+1;
+ let dot=0,n=0;for(const w in tf){const x=tf[w]*D.w[w][0];n+=x*x;dot+=x*D.w[w][1]}
+ const ml=1/(1+Math.exp(-(D.b+dot/(Math.sqrt(n)||1)))),found={},sentences=[],reasons=[];
+ for(const s of text.split(/(?<=[.!?])\s+|\n+/)){if(/(never|do not|don't|will not|won't).{0,30}(ask|share|send)/i.test(s))continue;const why=[];
+  for(const[k,r]of Object.entries(D.r)){const m=s.match(new RegExp(r[1],'i'));if(m){why.push(k);(found[k]=found[k]||new Set).add(m[0].toLowerCase())}}
+  if(why.length)sentences.push({text:s.trim().slice(0,300),why})}
+ const add=(name,points,detail,keywords=[])=>reasons.push({name,points,detail,keywords});
+ for(const k in found)add(k,D.r[k][0],D.r[k][2],[...found[k]]);
+ if(sender.trim()){const a=(sender.match(/<([^>]*)>/)||[0,sender])[1].trim();
+  if(!/^[^@\s]+@[^@\s]+\.\w+$/.test(a))add('Invalid sender address',15,'The address is not well formed.');else{const d=a.split('@')[1].toLowerCase();
+   if(imitates(d))add('Lookalike sender domain',40,d+' imitates '+imitates(d)+'.');
+   const c=Object.keys(D.br).find(b=>new RegExp('\\b'+b+'\\b','i').test(sender.split('<')[0]+' '+a.split('@')[0]));if(c&&!official(d,c))add("Sender doesn't match brand",25,'Claims '+c+' but sends from '+d+'.')}}
+ const urls=[...new Set([...links,...(body.match(/(https?:\/\/|www\.)[^\s<>"']+/g)||[])])].slice(0,20).map(u=>checkUrl(u.replace(/[.,)]+$/,'')));
+ const worst=Math.max(0,...urls.map(u=>u.score));if(worst)add('Risky link',Math.min(40,worst),'See the links below.');
+ const pts=Math.round(ml*40),score=Math.min(100,pts+reasons.reduce((a,r)=>a+r.points,0)),label=score>=60?'Phishing':score>=30?'Suspicious':'Safe';
+ const tips=['Never share passwords, OTPs, PINs or CVVs.','Open the official site or app yourself instead of using email links.',"Don't open unexpected attachments."];if(label=='Phishing')tips.push('Report and delete it. If you shared details, change passwords and call your bank (India: 1930).');
+ return{sender,subject,label,score,ml:Math.round(ml*100),ml_points:pts,reasons,sentences,urls,tips,advice:{Phishing:'Do not trust this email.',Suspicious:"Don't act until you verify the sender another way.",Safe:'No strong warning signs, but this is not a guarantee.'}[label]}}
+let store=[];try{store=JSON.parse(localStorage.getItem('pg'))||[]}catch(e){}
+async function api(u,d){if(u=='/analyze'){const r=analyze(d);r.at=new Date().toLocaleString();store=[r,...store].slice(0,50);try{localStorage.setItem('pg',JSON.stringify(store))}catch(e){}return r}
+ if(u=='/history')return{total:store.length,items:store,counts:Object.fromEntries(['Safe','Suspicious','Phishing'].map(k=>[k,store.filter(x=>x.label==k).length]))};
+ if(u=='/url')return checkUrl(d.url.trim());
+ const a=Object.entries(D.bot).filter(([k])=>new RegExp(k,'i').test(d.q)).map(x=>x[1]);return{a:a.slice(0,2).join(' ')||'Ask about phishing, OTPs, links, smishing, the score, or what to do if you clicked.'}}
+const list=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+const urlLine=x=>esc(x.url)+': '+esc(x.issues.join(', ')||'no warning signs found');
+function show(r){$('out').innerHTML=`<div class="${r.label}"><h2>${r.label}: ${r.score}/100</h2><div class="bar" role="progressbar" aria-valuenow="${r.score}" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<p><b>${esc(r.advice)}</b></p><h3>Why this score</h3>`+list([`ML model estimates ${r.ml}% phishing (+${r.ml_points})`,...r.reasons.map(x=>`<b>${esc(x.name)}</b> +${x.points}. ${esc(x.detail)} ${x.keywords.length?'<br><mark>'+esc(x.keywords.join(', '))+'</mark>':''}`)])
++(r.sentences.length?'<h3>Suspicious sentences</h3>'+list(r.sentences.map(x=>'<mark>'+esc(x.text)+'</mark>')):'')
++(r.urls.length?'<h3>Links</h3>'+list(r.urls.map(urlLine)):'')+'<h3>Stay safe</h3>'+list(r.tips.map(esc))+`<details><summary>Report to copy</summary><textarea rows="8" readonly>${esc([r.label+" "+r.score+"/100",r.sender,r.subject,r.advice,...r.reasons.map(x=>x.name+" +"+x.points),...r.urls.map(urlLine),...r.tips].join("\n"))}</textarea></details>`;
+setTimeout(()=>document.querySelector('.bar i').style.width=r.score+'%',50)}
+let items=[];
+async function refresh(){const h=await api('/history');items=h.items;
+ $('stats').innerHTML=`<div><b>${h.total}</b>Analyzed</div>`+Object.entries(h.counts).map(([k,v])=>`<div class="${k}"><b>${v}</b>${k}</div>`).join('');
+ $('hist').innerHTML=items.map((x,i)=>`<li><span class="${x.label}">${x.label} ${x.score}</span> ${esc(x.subject||'(no subject)')}, ${esc(x.at)} <button data-i="${i}">View</button></li>`).join('')||'<li>No emails analyzed yet.</li>'}
+$('hist').onclick=e=>{if(e.target.dataset.i){show(items[e.target.dataset.i]);$('out').scrollIntoView()}};
+$('go').onclick=async()=>{$('out').innerHTML='<p>Analyzing…</p><div class="scan"></div>';
+ try{show(await api('/analyze',{sender:$('sender').value,subject:$('subject').value,body:$('body').value}));refresh()}catch(e){$('out').textContent=e.message}};
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;let t=(await f.text()).replace(/\r/g,'');
+ if(/\.eml$/i.test(f.name)){const i=t.indexOf('\n\n'),head=t.slice(0,i),get=k=>(head.match(new RegExp('^'+k+': *(.*)','im'))||[0,''])[1];$('sender').value=get('From');$('subject').value=get('Subject');t=t.slice(i+2)}$('body').value=t};
+$('clear').onclick=()=>{['sender','subject','body','file'].forEach(i=>$(i).value='');$('out').textContent='Cleared.'};
+$('ub').onclick=async()=>{try{$('ur').innerHTML='<p>'+urlLine(await api('/url',{url:$('u').value}))+'</p>'}catch(e){$('ur').textContent=e.message}};
+$('ask').onclick=async()=>{const q=$('q').value.trim();if(!q)return;$('q').value='';const a=await api('/chat',{q});$('log').innerHTML+=`<p><b>You:</b> ${esc(q)}<br><b>Bot:</b> ${esc(a.a)}</p>`;$('log').scrollTop=1e6};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('ask').click()};
+refresh();
+$('sender').value='PayPal Support <help@paypa1-secure.xyz>';$('subject').value='Urgent: account suspended';$('body').value='Dear customer, your account has been suspended. Verify your password and OTP immediately at http://192.168.1.5/login';
+</script></html>

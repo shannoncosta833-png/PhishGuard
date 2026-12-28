@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhishGuard</title>
+<style>
+:root{color-scheme:dark;--c:#5ab0ff}*{box-sizing:border-box}
+body{margin:0;background:#03060d;color:#dce7f7;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+section{background:#0a1428;border:1px solid #1b2d50;border-radius:10px;padding:16px;min-width:0}
+.w{grid-column:1/-1}h1,h2{margin:0 0 10px}
+input,textarea{width:100%;margin:4px 0;padding:10px;background:#050b17;color:inherit;border:1px solid #26406d;border-radius:6px;font:inherit}
+button,a.b{background:#1d5fd1;color:#fff;border:0;border-radius:6px;padding:9px 14px;margin:6px 6px 0 0;cursor:pointer;text-decoration:none;display:inline-block}
+.stats{display:flex;gap:24px;flex-wrap:wrap}.stats b{display:block;font-size:30px}
+.Safe{color:#3ddc84}.Suspicious{color:#ffa726}.Phishing{color:#ff5566}
+.bar{height:14px;background:#050b17;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:currentColor;transition:width .9s}
+mark{background:#5c3b0a;color:#fff}li,p{overflow-wrap:anywhere}
+.scan{height:3px;background:var(--c);animation:s 1s infinite alternate}@keyframes s{from{width:5%}to{width:100%}}
+@media(max-width:760px){main{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<section class="w"><h1>🛡️ PhishGuard</h1><div class="stats" id="stats"></div></section>
+<section><h2>✉️ Check an email</h2>
+<input id="sender" placeholder="Sender email address" aria-label="Sender">
+<input id="subject" placeholder="Subject" aria-label="Subject">
+<textarea id="body" rows="10" placeholder="Paste the email content" aria-label="Email content"></textarea>
+<label>Upload .eml or .txt <input type="file" id="file" accept=".eml,.txt"></label>
+<button id="go">🔍 Analyze Email</button><button id="clear">Clear email</button></section>
+<section aria-live="polite"><h2>📊 Result</h2><div id="out">Paste or upload an email, then select Analyze Email.</div></section>
+<section><h2>🔗 Check a URL</h2><input id="u" placeholder="https://example.com" aria-label="URL"><button id="ub">Check URL</button><div id="ur"></div></section>
+<section><h2>🤖 Phishing assistant</h2><div id="log" style="max-height:220px;overflow:auto"></div><input id="q" placeholder="Ask: what if I clicked a link?" aria-label="Question"><button id="ask">Ask</button></section>
+<section class="w"><h2>🕘 History</h2><ul id="hist"></ul></section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(u,d){const o=d?{method:'POST',body:d instanceof FormData?d:JSON.stringify(d),headers:d instanceof FormData?{}:{'Content-Type':'application/json'}}:{};
+ const r=await fetch(u,o),j=await r.json().catch(()=>({error:'Request failed. Check the file size (2 MB max) and server.'}));if(!r.ok)throw Error(j.error);return j}
+const list=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+const urlLine=x=>esc(x.url)+': '+esc(x.issues.join(', ')||'no warning signs found');
+function show(r){$('out').innerHTML=`<div class="${r.label}"><h2>${r.label}: ${r.score}/100</h2><div class="bar" role="progressbar" aria-valuenow="${r.score}" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<p><b>${esc(r.advice)}</b></p><h3>Why this score</h3>`+list([`ML model estimates ${r.ml}% phishing (+${r.ml_points})`,...r.reasons.map(x=>`<b>${esc(x.name)}</b> +${x.points}. ${esc(x.detail)} ${x.keywords.length?'<br><mark>'+esc(x.keywords.join(', '))+'</mark>':''}`)])
++(r.sentences.length?'<h3>Suspicious sentences</h3>'+list(r.sentences.map(x=>'<mark>'+esc(x.text)+'</mark>')):'')
++(r.urls.length?'<h3>Links</h3>'+list(r.urls.map(urlLine)):'')+'<h3>Stay safe</h3>'+list(r.tips.map(esc))+`<a class="b" href="/report/${r.id}">⬇ Download report</a>`;
+setTimeout(()=>document.querySelector('.bar i').style.width=r.score+'%',50)}
+let items=[];
+async function refresh(){const h=await api('/history');items=h.items;
+ $('stats').innerHTML=`<div><b>${h.total}</b>Analyzed</div>`+Object.entries(h.counts).map(([k,v])=>`<div class="${k}"><b>${v}</b>${k}</div>`).join('');
+ $('hist').innerHTML=items.map((x,i)=>`<li><span class="${x.label}">${x.label} ${x.score}</span> ${esc(x.subject||'(no subject)')}, ${esc(x.at)} <button data-i="${i}">View</button></li>`).join('')||'<li>No emails analyzed yet.</li>'}
+$('hist').onclick=e=>{if(e.target.dataset.i){show(items[e.target.dataset.i]);$('out').scrollIntoView()}};
+$('go').onclick=async()=>{$('out').innerHTML='<p>Analyzing…</p><div class="scan"></div>';
+ try{show(await api('/analyze',{sender:$('sender').value,subject:$('subject').value,body:$('body').value}));refresh()}catch(e){$('out').textContent=e.message}};
+$('file').onchange=async()=>{const f=new FormData();f.append('file',$('file').files[0]);
+ try{const d=await api('/upload',f);for(const k of['sender','subject','body'])$(k).value=d[k]||''}catch(e){$('out').textContent=e.message}};
+$('clear').onclick=()=>{['sender','subject','body','file'].forEach(i=>$(i).value='');$('out').textContent='Cleared.'};
+$('ub').onclick=async()=>{try{$('ur').innerHTML='<p>'+urlLine(await api('/url',{url:$('u').value}))+'</p>'}catch(e){$('ur').textContent=e.message}};
+$('ask').onclick=async()=>{const q=$('q').value.trim();if(!q)return;$('q').value='';const a=await api('/chat',{q});$('log').innerHTML+=`<p><b>You:</b> ${esc(q)}<br><b>Bot:</b> ${esc(a.a)}</p>`;$('log').scrollTop=1e6};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('ask').click()};
+refresh();
+</script></html>
